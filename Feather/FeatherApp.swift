@@ -138,11 +138,15 @@ struct FeatherApp: App {
 			}
 		} else {
 			if url.pathExtension == "ipa" || url.pathExtension == "tipa" {
-				if FileManager.default.isFileFromFileProvider(at: url) {
-					guard url.startAccessingSecurityScopedResource() else { return }
-					FR.handlePackageFile(url) { _ in }
-				} else {
-					FR.handlePackageFile(url) { _ in }
+				// "Open in" can hand the file over in place (e.g. inside the sending
+				// app's container on iOS 27) with a sandbox extension attached, so it
+				// has to be activated wherever the file lives, or every read is denied.
+				let accessing = url.startAccessingSecurityScopedResource()
+				FR.handlePackageFile(url) { error in
+					if accessing { url.stopAccessingSecurityScopedResource() }
+					if let error = error {
+						UIAlertController.showAlertWithOk(title: .localized("Error"), message: error.localizedDescription)
+					}
 				}
 				
 				return
