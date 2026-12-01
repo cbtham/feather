@@ -142,7 +142,9 @@ struct FeatherApp: App {
 				// app's container on iOS 27) with a sandbox extension attached, so it
 				// has to be activated wherever the file lives, or every read is denied.
 				let accessing = url.startAccessingSecurityScopedResource()
-				FR.handlePackageFile(url) { error in
+				// Register it like a manual import so the download header shows progress.
+				let download = DownloadManager.shared.startArchive(from: url, id: "FeatherManualDownload_\(UUID().uuidString)")
+				try? DownloadManager.shared.handlePachageFile(url: url, dl: download) { error in
 					if accessing { url.stopAccessingSecurityScopedResource() }
 					if let error = error {
 						UIAlertController.showAlertWithOk(title: .localized("Error"), message: error.localizedDescription)
